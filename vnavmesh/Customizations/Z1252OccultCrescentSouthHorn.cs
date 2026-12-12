@@ -7,7 +7,7 @@ namespace Navmesh.Customizations;
 [CustomizationTerritory(1252)]
 internal class Z1252OccultCrescentSouthHorn : NavmeshCustomization
 {
-    public override int Version => 5;
+    public override int Version => 6;
 
     public override void CustomizeScene(SceneExtractor scene)
     {
@@ -21,19 +21,17 @@ internal class Z1252OccultCrescentSouthHorn : NavmeshCustomization
 
         if (scene.Meshes.TryGetValue("bg/ex5/03_ocn_o6/btl/o6b1/collision/o6b1_a2_rui06.pcb", out var ruin))
         {
-            // The wall rim is 0.6y above the outside ground, not a climbable step.
-            // Keep the wall solid, but do not let voxelization turn its top into a route through the ruin.
+            // The outer rim is only 0.5y above quantized ground but 0.6y above real ground.
+            // Raise the collision lip so the low-obstacle filter cannot turn it into a step.
+            // The walkable interior floor at 6.5y is deliberately left unchanged.
             foreach (var part in ruin.Parts)
             {
-                for (var i = 0; i < part.Primitives.Count; i++)
+                for (var i = 0; i < part.Vertices.Count; i++)
                 {
-                    var primitive = part.Primitives[i];
-                    var a = part.Vertices[primitive.V1];
-                    var b = part.Vertices[primitive.V2];
-                    var c = part.Vertices[primitive.V3];
-                    if (a.Y >= 6.69f && b.Y >= 6.69f && c.Y >= 6.69f)
+                    var vertex = part.Vertices[i];
+                    if (vertex.Y >= 6.69f)
                     {
-                        part.Primitives[i] = primitive with { Flags = primitive.Flags | SceneExtractor.PrimitiveFlags.ForceUnwalkable };
+                        part.Vertices[i] = new(vertex.X, 7.2f, vertex.Z);
                     }
                 }
             }
