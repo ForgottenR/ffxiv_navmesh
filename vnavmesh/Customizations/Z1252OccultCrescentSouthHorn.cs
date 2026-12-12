@@ -8,7 +8,7 @@ namespace Navmesh.Customizations;
 [CustomizationTerritory(1252)]
 internal class Z1252OccultCrescentSouthHorn : NavmeshCustomization
 {
-    public override int Version => 6;
+    public override int Version => 7;
 
     public override void CustomizeScene(SceneExtractor scene)
     {
@@ -24,7 +24,7 @@ internal class Z1252OccultCrescentSouthHorn : NavmeshCustomization
         {
             // The outer rim is only 0.5y above quantized ground but 0.6y above real ground.
             // Raise the collision lip so the low-obstacle filter cannot turn it into a step.
-            // The walkable interior floor at 6.5y is deliberately left unchanged.
+            // The lip itself is not a walking surface; the interior floor stays at 6.5y.
             Vector3 targetCenter = new(-168f, 6.5f, -612f);
             var instance = ruin.Instances
                 .OrderBy(i => Vector3.DistanceSquared(i.WorldTransform.Row3, targetCenter))
@@ -64,6 +64,11 @@ internal class Z1252OccultCrescentSouthHorn : NavmeshCustomization
                         part.Vertices[i] = Vector3.Transform(vertex, inverse);
                     }
                 }
+
+                part.Primitives.RemoveAll(primitive =>
+                    instance.WorldTransform.TransformCoordinate(part.Vertices[primitive.V1]).Y >= 6.69f
+                    && instance.WorldTransform.TransformCoordinate(part.Vertices[primitive.V2]).Y >= 6.69f
+                    && instance.WorldTransform.TransformCoordinate(part.Vertices[primitive.V3]).Y >= 6.69f);
             }
         }
     }
