@@ -24,14 +24,21 @@ internal class Z1252OccultCrescentSouthHorn : NavmeshCustomization
             // The outer rim is only 0.5y above quantized ground but 0.6y above real ground.
             // Raise the collision lip so the low-obstacle filter cannot turn it into a step.
             // The walkable interior floor at 6.5y is deliberately left unchanged.
+            Matrix4x4 world = ruin.Instances.Single().WorldTransform.FullMatrix();
+            if (!Matrix4x4.Invert(world, out Matrix4x4 inverse))
+            {
+                return;
+            }
+
             foreach (var part in ruin.Parts)
             {
                 for (var i = 0; i < part.Vertices.Count; i++)
                 {
-                    var vertex = part.Vertices[i];
+                    Vector3 vertex = ruin.Instances[0].WorldTransform.TransformCoordinate(part.Vertices[i]);
                     if (vertex.Y >= 6.69f)
                     {
-                        part.Vertices[i] = new(vertex.X, 7.2f, vertex.Z);
+                        vertex.Y = 7.2f;
+                        part.Vertices[i] = Vector3.Transform(vertex, inverse);
                     }
                 }
             }
