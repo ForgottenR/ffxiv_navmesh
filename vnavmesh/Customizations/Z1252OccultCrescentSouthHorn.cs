@@ -25,17 +25,39 @@ internal class Z1252OccultCrescentSouthHorn : NavmeshCustomization
             // The outer rim is only 0.5y above quantized ground but 0.6y above real ground.
             // Raise the collision lip so the low-obstacle filter cannot turn it into a step.
             // The walkable interior floor at 6.5y is deliberately left unchanged.
-            Matrix4x4 world = ruin.Instances.Single().WorldTransform.FullMatrix();
+            Vector3 targetCenter = new(-168f, 6.5f, -612f);
+            var instance = ruin.Instances
+                .OrderBy(i => Vector3.DistanceSquared(i.WorldTransform.Row3, targetCenter))
+                .First();
+            if (Vector3.DistanceSquared(instance.WorldTransform.Row3, targetCenter) > 1f)
+            {
+                return;
+            }
+
+            SceneExtractor.Mesh targetRuin = new()
+            {
+                Parts = ruin.Parts.Select(part => new SceneExtractor.MeshPart
+                {
+                    Vertices = [.. part.Vertices],
+                    Primitives = [.. part.Primitives],
+                }).ToList(),
+                Instances = [instance],
+                MeshType = ruin.MeshType,
+            };
+            ruin.Instances.Remove(instance);
+            scene.Meshes["south-horn-wanderers-haven-ruin"] = targetRuin;
+
+            Matrix4x4 world = instance.WorldTransform.FullMatrix();
             if (!Matrix4x4.Invert(world, out Matrix4x4 inverse))
             {
                 return;
             }
 
-            foreach (var part in ruin.Parts)
+            foreach (var part in targetRuin.Parts)
             {
                 for (var i = 0; i < part.Vertices.Count; i++)
                 {
-                    Vector3 vertex = ruin.Instances[0].WorldTransform.TransformCoordinate(part.Vertices[i]);
+                    Vector3 vertex = instance.WorldTransform.TransformCoordinate(part.Vertices[i]);
                     if (vertex.Y >= 6.69f)
                     {
                         vertex.Y = 7.2f;
